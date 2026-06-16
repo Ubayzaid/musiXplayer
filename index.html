@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>musiXplayer HD</title>
+  <!-- Font Keren dari Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Poppins', sans-serif; background: transparent; color: #fff; min-height: 100vh; padding-bottom: 120px; }
+    
+    /* Layout Utama */
+    .app-container { display: flex; width: 100%; min-height: 100vh; }
+    .sidebar { width: 260px; background: rgba(18, 18, 18, 0.7); backdrop-filter: blur(10px); border-right: 1px solid #282828; position: fixed; top: 0; left: 0; height: 100vh; padding: 30px 20px 130px 20px; display: flex; flex-direction: column; z-index: 90; transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); overflow-y: auto; }
+    .sidebar h1 { font-size: 22px; margin-bottom: 40px; font-weight: 600; color: #1DB954; display: flex; align-items: center; justify-content: flex-start; gap: 10px; text-shadow: 0 4px 10px rgba(29, 185, 84, 0.3); }
+    .sidebar-nav { display: flex; flex-direction: column; gap: 10px; }
+    .nav-btn { background: transparent; color: #b3b3b3; border: none; text-align: left; font-size: 15px; font-weight: 600; cursor: pointer; padding: 12px 15px; border-radius: 8px; transition: all 0.3s ease; display: flex; align-items: center; gap: 12px; font-family: 'Poppins', sans-serif; }
+    .nav-btn:hover, .nav-btn.active { color: #fff; background: #282828; }
+    .main-content { flex: 1; margin-left: 260px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; width: calc(100% - 260px); transition: margin-left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
+
+    /* Sidebar Toggle Classes */
+    .sidebar.hidden { transform: translateX(-100%); }
+    .main-content.expanded { margin-left: 0; width: 100%; }
+
+    /* Header (Menu Btn & Mode Switch) */
+    .header-container { width: 100%; max-width: 600px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .menu-btn { background: rgba(0,0,0,0.4); color: white; border: none; width: 45px; height: 45px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+    .menu-btn:hover { background: #1DB954; transform: scale(1.1); box-shadow: 0 7px 14px rgba(29, 185, 84, 0.4); }
+    
+    /* Animasi Putar Logo */
+    .logo-spin { animation: spin 8s linear infinite; transform-origin: center; }
+
+    /* Efek Gradasi RGB Bergerak */
+    .rgb-text {
+      background: linear-gradient(270deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #8b00ff, #ff00d4);
+      background-size: 300% 300%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rgbGradient 6s ease infinite;
+    }
+
+    /* Mode Switcher */
+    .mode-switch { display: flex; gap: 5px; background: rgba(0,0,0,0.4); padding: 5px; border-radius: 30px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+    .mode-switch button { background: transparent; border: none; color: #b3b3b3; padding: 10px 25px; border-radius: 25px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 14px; }
+    .mode-switch button.active { background: #1DB954; color: white; box-shadow: 0 4px 10px rgba(29, 185, 84, 0.4); }
+    .mode-switch select { background: transparent; border: none; color: #b3b3b3; padding: 5px 10px; font-weight: 600; cursor: pointer; font-size: 14px; outline: none; border-left: 1px solid #444; margin-left: 5px; font-family: 'Poppins', sans-serif; }
+    .mode-switch select option { background: #181818; color: #fff; }
+
+    /* Filter Tab Pencarian */
+    .search-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; width: 100%; max-width: 600px; }
+    .search-tabs button { flex: 1 1 30%; background: transparent; color: #b3b3b3; border: 1px solid #555; padding: 10px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: all 0.3s; font-family: 'Poppins', sans-serif; font-weight: 600; white-space: nowrap; }
+    .search-tabs button:hover, .search-tabs button.active { background: #1DB954; color: white; border-color: #1DB954; box-shadow: 0 4px 10px rgba(29, 185, 84, 0.3); }
+
+    /* Kotak Pencarian */
+    .search-container { width: 100%; max-width: 600px; display: flex; gap: 10px; margin-bottom: 15px; }
+    .search-container input { flex: 1; padding: 15px 20px; border-radius: 30px; border: none; outline: none; font-size: 16px; background: #282828; color: white; transition: 0.3s; }
+    .search-container input:focus { background: #333; box-shadow: 0 0 10px rgba(29, 185, 84, 0.5); }
+    .search-container button { padding: 15px 30px; border-radius: 30px; border: none; background: #1DB954; color: white; font-weight: bold; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+    .search-container button:hover { background: #1ed760; transform: translateY(-3px) scale(1.05); box-shadow: 0 7px 14px rgba(29, 185, 84, 0.4); }
+
+    /* Saran Artis */
+    .artist-suggestions { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; max-width: 600px; margin-bottom: 30px; justify-content: center; }
+    .artist-chip { background: transparent; color: #b3b3b3; border: 1px solid #555; padding: 8px 16px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: all 0.3s; font-family: 'Poppins', sans-serif; white-space: nowrap; }
+    .artist-chip:hover { background: #1DB954; color: white; border-color: #1DB954; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(29, 185, 84, 0.3); }
+
+    /* Notifikasi (Toast) */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background-color: #1DB954;
+      color: white;
+      padding: 15px 25px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      font-weight: 600;
+      z-index: 1000;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+    }
+    .notification.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Background Dinamis (Blur Cover) */
+    #dynamic-bg {
+      position: fixed;
+      top: -50px;
+      left: -50px;
+      width: calc(100vw + 100px);
+      height: calc(100vh + 100px);
+      background-color: #121212;
+      background-size: cover;
+      background-position: center;
+      filter: blur(40px) brightness(0.4);
+      z-index: -1;
+      transition: background-image 1s ease-in-out;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top: 4px solid #1DB954;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 40px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Daftar Hasil Pencarian */
+    #results { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 10px; }
+    .result-item { display: flex; align-items: center; background: #222; padding: 10px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; border: 1px solid transparent; opacity: 0; animation: fadeInUp 0.5s ease forwards; }
+    .result-item:hover { background: #333; border-color: #1DB954; transform: translateY(-3px) scale(1.02); box-shadow: 0 5px 15px rgba(0,0,0,0.4); }
+    .result-item img { width: 60px; height: 60px; border-radius: 5px; object-fit: cover; margin-right: 15px; }
+    .result-info { display: flex; flex-direction: column; text-align: left; }
+    .result-title { font-weight: 600; font-size: 15px; }
+    .result-author { font-size: 13px; color: #b3b3b3; margin-top: 5px; }
+
+    /* Player Bar (Bawah) */
+    .player-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: #181818; padding: 10px 40px 15px 40px; display: flex; flex-direction: column; border-top: 1px solid #282828; z-index: 100; box-shadow: 0 -5px 30px rgba(0,0,0,0.7); animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+    .progress-container { width: 100%; display: flex; align-items: center; gap: 15px; margin-bottom: 10px; font-size: 12px; color: #b3b3b3; }
+    .progress-container input[type=range] { flex: 1; height: 4px; cursor: pointer; accent-color: #1DB954; }
+    .main-controls { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+
+    .now-playing { display: flex; align-items: center; width: 33%; }
+    .now-playing img { width: 55px; height: 55px; border-radius: 5px; margin-right: 15px; background: #333; object-fit: cover; transition: transform 0.4s ease, box-shadow 0.4s ease; }
+    .now-playing:hover img { transform: scale(1.1) rotate(3deg); box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .track-info { display: flex; flex-direction: column; text-align: left; }
+    #track-name-wrapper { max-width: 250px; overflow: hidden; white-space: nowrap; margin-bottom: 3px; position: relative; mask-image: linear-gradient(to right, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%); }
+    #track-name { font-size: 14px; font-weight: bold; display: inline-block; white-space: nowrap; }
+    #track-status { font-size: 12px; color: #1DB954; }
+
+    /* Animasi Visualizer */
+    .visualizer {
+      display: none; /* Sembunyi secara default */
+      height: 16px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      margin-top: 4px;
+    }
+    .visualizer.playing { display: flex; } /* Tampil saat lagu diputar */
+    .visualizer .bar {
+      width: 3px;
+      background-color: #1DB954;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .visualizer .bar:nth-child(2) { animation-delay: -1.0s; }
+    .visualizer .bar:nth-child(3) { animation-delay: -0.8s; }
+    .visualizer .bar:nth-child(4) { animation-delay: -0.6s; }
+    .visualizer .bar:nth-child(5) { animation-delay: -0.4s; }
+    @keyframes bounce {
+      0%, 40%, 100% { height: 2px; }
+      20% { height: 16px; }
+    }
+
+    /* Style untuk Panel Lirik */
+    .lyrics-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(5px);
+      display: none; /* Sembunyi secara default */
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+      padding: 20px;
+      animation: fadeIn 0.3s ease forwards;
+    }
+    .lyrics-container {
+      background: #181818;
+      padding: 30px;
+      border-radius: 15px;
+      width: 100%;
+      max-width: 800px;
+      height: 80%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .lyrics-container h2 { text-align: center; margin-bottom: 20px; color: #1DB954; }
+    .close-lyrics { position: absolute; top: 15px; right: 15px; background: none; border: none; color: white; font-size: 28px; cursor: pointer; }
+    .lyrics-content {
+      flex: 1;
+      overflow-y: auto;
+      white-space: pre-wrap; /* Penting agar baris baru di lirik tampil benar */
+      text-align: center;
+      font-size: 1.2em;
+      line-height: 1.8;
+      color: #ccc;
+    }
+    
+    /* Desain Scrollbar Custom yang Lebih Keren */
+    .lyrics-content::-webkit-scrollbar { width: 10px; }
+    .lyrics-content::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+    .lyrics-content::-webkit-scrollbar-thumb { background-color: #1DB954; border-radius: 10px; border: 2px solid #181818; }
+    .lyrics-content::-webkit-scrollbar-thumb:hover { background-color: #1ed760; }
+
+    /* Style untuk Toggle Switch Pengaturan */
+    .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .4s; border-radius: 34px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+    input:checked + .slider { background-color: #1DB954; }
+    input:checked + .slider:before { transform: translateX(24px); }
+
+    /* Panel Pengaturan */
+    .settings-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 300; padding: 20px; animation: fadeIn 0.3s ease forwards; }
+    .settings-container { background: #181818; padding: 30px; border-radius: 15px; width: 100%; max-width: 500px; display: flex; flex-direction: column; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .settings-container h2 { text-align: center; margin-bottom: 20px; color: #1DB954; }
+    .close-settings { position: absolute; top: 15px; right: 15px; background: none; border: none; color: white; font-size: 28px; cursor: pointer; }
+    .settings-content { display: flex; flex-direction: column; gap: 20px; }
+    .setting-item { display: flex; justify-content: space-between; align-items: center; font-size: 15px; border-bottom: 1px solid #333; padding-bottom: 15px; color: #ccc; }
+
+    /* Light Mode (Tema Terang) Variables & Overrides */
+    body.light-mode { background: #f5f5f5; color: #121212; }
+    body.light-mode .sidebar { background: rgba(255, 255, 255, 0.85); border-right: 1px solid #ddd; }
+    body.light-mode .nav-btn { color: #555; }
+    body.light-mode .nav-btn:hover, body.light-mode .nav-btn.active { background: #e0e0e0; color: #000; }
+    body.light-mode .player-bar { background: #fff; border-top: 1px solid #ddd; box-shadow: 0 -5px 30px rgba(0,0,0,0.05); }
+    body.light-mode #dynamic-bg { filter: blur(40px) brightness(0.9); }
+    body.light-mode .search-container input { background: #fff; color: #000; border: 1px solid #ddd; }
+    body.light-mode .result-item { background: #fff; border: 1px solid #eee; }
+    body.light-mode .result-item:hover { background: #f9f9f9; border-color: #1DB954; }
+    body.light-mode .result-author { color: #666; }
+    body.light-mode .settings-container, body.light-mode .lyrics-container { background: #fff; color: #121212; }
+    body.light-mode .setting-item { border-bottom: 1px solid #eee; color: #333; }
+    body.light-mode .close-settings, body.light-mode .close-lyrics { color: #121212; }
+    body.light-mode .lyrics-content { color: #333; }
+    body.light-mode .mode-switch, body.light-mode .menu-btn { background: #fff; border: 1px solid #ddd; color: #333; }
+    body.light-mode .mode-switch select, body.light-mode .mode-switch button:not(.active) { color: #555; }
+    body.light-mode .mode-switch select option { background: #fff; color: #000; }
+    body.light-mode .artist-chip, body.light-mode .search-tabs button { border-color: #ccc; color: #555; background: #fff; }
+    body.light-mode .artist-chip:hover, body.light-mode .search-tabs button:hover, body.light-mode .search-tabs button.active { background: #1DB954; color: white; border-color: #1DB954; }
+    body.light-mode #track-status, body.light-mode .progress-container, body.light-mode .volume-container span { color: #666; }
+    body.light-mode .control-btn { background: #121212; color: #fff; }
+    body.light-mode #downloadBtn, body.light-mode #lyricsBtn { color: #121212; background: transparent; }
+    body.light-mode .queue-btn, body.light-mode .remove-queue-btn { color: #121212; }
+
+    .controls { display: flex; gap: 20px; align-items: center; justify-content: center; width: 33%; }
+    .control-btn { background: white; color: black; border: none; border-radius: 50%; width: 50px; height: 50px; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); padding-left: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .control-btn:hover { transform: scale(1.15) translateY(-2px); box-shadow: 0 7px 14px rgba(255,255,255,0.2); }
+    
+    .volume-container { display: flex; align-items: center; width: 33%; justify-content: flex-end; gap: 10px; }
+    input[type=range] { cursor: pointer; width: 100px; accent-color: #1DB954; }
+
+    /* Animasi Keyframes */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes rgbGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .marquee { animation: scrollText 6s linear infinite alternate; }
+    @keyframes scrollText {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(var(--scroll-amount)); }
+    }
+
+    /* Video Wrapper & Player */
+    #video-wrapper { position: absolute; left: -9999px; width: 0; height: 0; visibility: hidden; }
+    #video-wrapper.show-video { position: relative; left: 0; width: 100%; max-width: 600px; height: auto; aspect-ratio: 16 / 9; visibility: visible; margin: 0 auto 30px auto; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: popIn 0.4s ease forwards; background: #000; }
+    #ytplayer { width: 100%; height: 100%; border: none; }
+
+    /* Responsivitas untuk Layar Handphone (Mobile) */
+    @media (max-width: 768px) {
+      body { padding-bottom: 230px; }
+      .app-container { flex-direction: column; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 260px; height: 100vh; padding: 30px 20px; border-right: 1px solid #282828; border-bottom: none; transform: translateX(-100%); background: rgba(18, 18, 18, 0.95); z-index: 200; box-shadow: 5px 0 15px rgba(0,0,0,0.5); }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .sidebar h1 { margin-bottom: 20px; justify-content: center; }
+      .main-content { margin-left: 0 !important; padding: 20px; width: 100% !important; }
+      
+      /* Menumpuk input dan menjajarkan tombol Cari */
+      .search-container { flex-wrap: wrap; }
+      .search-container input { width: 100%; flex: 1 1 100%; margin-bottom: 5px; }
+      .search-container button { flex: 1; padding: 12px; }
+      
+      /* Menata ulang Player Bar menjadi 3 baris ke bawah */
+      .player-bar { padding: 10px 15px 15px 15px; }
+      .main-controls { flex-direction: column; gap: 15px; }
+      
+      .now-playing, .controls, .volume-container { width: 100%; justify-content: center; }
+      .now-playing { justify-content: flex-start; }
+      #track-name-wrapper { max-width: calc(100vw - 120px); }
+      
+      .controls { gap: 10px; }
+      .control-btn { width: 45px; height: 45px; font-size: 16px; }
+      
+      .volume-container { justify-content: space-evenly; }
+      .volume-container input[type=range] { width: 90px; }
+      
+      .lyrics-container { padding: 20px; height: 80%; }
+      .lyrics-content { font-size: 1em; }
+      
+      /* Notifikasi ke tengah layar */
+      .notification { left: 20px; right: 20px; width: auto; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background dinamis -->
+  <div id="dynamic-bg"></div>
+
+  <div class="app-container">
+    <!-- Sidebar Kiri -->
+    <aside class="sidebar">
+      <h1>
+        <svg class="logo-spin" width="30" height="30" viewBox="0 0 24 24" fill="#1DB954" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4));">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+        <span class="rgb-text">musiXplayer HD</span>
+      </h1>
+      <nav class="sidebar-nav">
+        <button id="homeBtn" class="nav-btn active">🏠 Beranda</button>
+        <button id="showFavoritesBtn" class="nav-btn">💖 Favorit Saya</button>
+        <button id="showQueueBtn" class="nav-btn">📝 Antrean Saya</button>
+        <button id="clearPlaylistBtn" class="nav-btn">🗑️ Kosongkan Daftar</button>
+        <button id="showSettingsBtn" class="nav-btn">⚙️ Pengaturan</button>
+      </nav>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="main-content">
+      <!-- Elemen Notifikasi -->
+      <div id="notification" class="notification">Pesan Notifikasi</div>
+
+      <div class="header-container">
+        <button id="menuBtn" class="menu-btn" title="Toggle Menu">☰</button>
+        <div class="mode-switch">
+          <button id="btnAudio" class="active">🎵 Audio</button>
+          <button id="btnVideo">🎬 Video</button>
+          <select id="qualitySelect" title="Kualitas Video">
+            <option value="default">Kualitas: Auto</option>
+            <option value="small">Hemat Kuota (144p)</option>
+            <option value="medium">Standar (360p)</option>
+            <option value="hd720">Tinggi (720p)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="video-wrapper">
+        <div id="ytplayer"></div>
+      </div>
+
+      <div class="search-tabs">
+        <button id="tabAll" class="active">🔍 Pencarian Standar</button>
+        <button id="tabLyric">🎤 Versi Lirik / Karaoke</button>
+      </div>
+
+      <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Ketik nama lagu atau artis (Contoh: Nadin Amizah)...">
+        <button id="searchBtn">Cari</button>
+      </div>
+      
+      <div class="artist-suggestions">
+        <button class="artist-chip">Nadin Amizah</button>
+        <button class="artist-chip">Tulus</button>
+        <button class="artist-chip">Mahalini</button>
+        <button class="artist-chip">Hindia</button>
+        <button class="artist-chip">Lyodra</button>
+      </div>
+
+      <div id="results">
+        <!-- Hasil pencarian akan muncul di sini -->
+      </div>
+    </main>
+  </div>
+
+  <div class="player-bar">
+    <div class="progress-container">
+      <span id="currentTime">0:00</span>
+      <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1">
+      <span id="totalTime">0:00</span>
+    </div>
+    
+    <div class="main-controls">
+      <div class="now-playing">
+      <img id="current-cover" src="https://via.placeholder.com/55?text=Musik" alt="Cover Album">
+      <div class="track-info">
+        <div id="track-name-wrapper">
+          <div id="track-name">Pilih lagu untuk memutar</div>
+        </div>
+        <div id="track-status">Siap digunakan</div>
+        <div class="visualizer">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+      <button id="favoriteBtn" style="background: none; border: none; font-size: 24px; cursor: pointer; margin-left: 15px; outline: none;">🤍</button>
+    </div>
+    
+    <div class="controls">
+      <button id="shuffleBtn" class="control-btn" style="font-size: 16px; padding-left: 0;">🔀</button>
+      <button id="prevBtn" class="control-btn" style="padding-left: 0;">⏮</button>
+      <button id="togglePlay" class="control-btn">▶</button>
+      <button id="nextBtn" class="control-btn" style="padding-left: 0;">⏭</button>
+      <button id="repeatBtn" class="control-btn" style="font-size: 16px; padding-left: 0;">🔁</button>
+    </div>
+    
+    <div class="volume-container">
+      <button id="downloadBtn" class="control-btn" style="font-size: 16px; padding: 0; width: 40px; height: 40px; background: transparent; color: white;">⬇️</button>
+      <button id="lyricsBtn" class="control-btn" style="font-size: 16px; padding: 0; width: 40px; height: 40px; background: transparent; color: white;">🎤</button>
+      <span>🔊</span>
+      <input type="range" id="volumeSlider" min="0" max="100" value="100">
+    </div>
+    </div>
+  </div>
+
+  <!-- Panel Lirik yang tersembunyi -->
+  <div id="lyrics-panel" class="lyrics-overlay">
+    <div class="lyrics-container">
+      <button class="close-lyrics">×</button>
+      <h2>Lirik Lagu</h2>
+      <div class="lyrics-content">
+        <p>Pilih lagu untuk melihat lirik...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Pengaturan yang tersembunyi -->
+  <div id="settings-panel" class="settings-overlay">
+    <div class="settings-container">
+      <button class="close-settings">×</button>
+      <h2>Pengaturan Aplikasi</h2>
+      <div class="settings-content">
+        <div class="setting-item">
+          <label for="themeToggle">Tema Terang (Light Mode)</label>
+          <label class="switch">
+            <input type="checkbox" id="themeToggle">
+            <span class="slider round"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label for="notifToggle">Notifikasi Popup</label>
+          <label class="switch">
+            <input type="checkbox" id="notifToggle" checked>
+            <span class="slider round"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <label for="autoplayToggle">Putar Otomatis (Auto-play Next)</label>
+          <label class="switch">
+            <input type="checkbox" id="autoplayToggle" checked>
+            <span class="slider round"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
